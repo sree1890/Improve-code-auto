@@ -47,3 +47,8 @@ def test_scan_directory(tmp_path: Path):
     found = scan(tmp_path)
     assert {i.code for i in found} == {"CS002", "CS004"}
     assert all("__pycache__" not in i.path for i in found)
+
+
+def test_codescan_is_clean_on_itself():
+    package = Path(__file__).resolve().parent.parent / "codescan"
+    assert scan(package) == []
