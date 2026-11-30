@@ -1,0 +1,49 @@
+from pathlib import Path
+
+from codescan.checks import check_functions, check_long_lines, check_trailing_whitespace
+from codescan.scanner import scan
+
+
+def codes(issues):
+    return [i.code for i in issues]
+
+
+def test_long_line_detected():
+    assert codes(check_long_lines("f.py", "x = '" + "a" * 120 + "'\n")) == ["CS001"]
+
+
+def test_short_line_ok():
+    assert check_long_lines("f.py", "x = 1\n") == []
+
+
+def test_trailing_whitespace_detected():
+    assert codes(check_trailing_whitespace("f.py", "x = 1  \n")) == ["CS002"]
+
+
+def test_missing_docstring_and_bare_except():
+    src = "def run():\n    try:\n        pass\n    except:\n        pass\n"
+    assert set(codes(check_functions("f.py", src))) == {"CS004", "CS005"}
+
+
+def test_private_function_needs_no_docstring():
+    assert check_functions("f.py", "def _helper():\n    return 1\n") == []
+
+
+def test_long_function_flagged():
+    body = "\n".join("    x = 1" for _ in range(60))
+    src = f'def big():\n    """doc"""\n{body}\n'
+    assert "CS003" in codes(check_functions("f.py", src))
+
+
+def test_syntax_error_reported():
+    assert codes(check_functions("f.py", "def (:\n")) == ["CS000"]
+
+
+def test_scan_directory(tmp_path: Path):
+    (tmp_path / "a.py").write_text("def f():\n    return 1  \n")
+    (tmp_path / "skip").mkdir()
+    (tmp_path / "__pycache__").mkdir()
+    (tmp_path / "__pycache__" / "b.py").write_text("def g():\n    pass\n")
+    found = scan(tmp_path)
+    assert {i.code for i in found} == {"CS002", "CS004"}
+    assert all("__pycache__" not in i.path for i in found)

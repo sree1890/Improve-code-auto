@@ -1,0 +1,15 @@
+[project]
+name = "codescan"
+version = "0.1.0"
+description = "Small static code-quality scanner for Python projects"
+requires-python = ">=3.9"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+codescan = "codescan.cli:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

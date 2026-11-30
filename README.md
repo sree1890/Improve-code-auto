@@ -1,0 +1,37 @@
+# codescan
+
+A small static code-quality scanner for Python. It is also the test subject for the
+auto-improve loop: every 2 hours a scheduled run makes one small, tested improvement
+and opens a pull request.
+
+## Usage
+
+```bash
+python -m codescan path/to/project
+python -m codescan path/to/project --json
+```
+
+Exit code is 1 when issues are found, 0 when clean.
+
+## Checks
+
+| Code  | Meaning                         |
+|-------|---------------------------------|
+| CS000 | Syntax or file read error       |
+| CS001 | Line longer than 100 characters |
+| CS002 | Trailing whitespace             |
+| CS003 | Function longer than 50 lines   |
+| CS004 | Public function without docstring |
+| CS005 | Bare `except:`                  |
+
+## Development
+
+```bash
+pip install -e .[dev]
+pytest
+```
+
+## Auto-improve loop
+
+Reviewed PRs on branches named `auto-improve/*`. Create a file `.auto-improve/STOP`
+on the default branch to stop the loop.
