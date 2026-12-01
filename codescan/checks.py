@@ -61,4 +61,43 @@ def check_functions(path: str, source: str) -> list[Issue]:
     return issues
 
 
-ALL_CHECKS = [check_long_lines, check_trailing_whitespace, check_functions]
+def check_unused_imports(path: str, source: str) -> list[Issue]:
+    """Flag imported names that are never used (skipped in __init__.py re-export modules)."""
+    if path.replace("\\", "/").rsplit("/", 1)[-1] == "__init__.py":
+        return []
+    try:
+        tree = ast.parse(source)
+    except SyntaxError:
+        return []  # syntax errors are reported by check_functions
+
+    imported: dict[str, int] = {}
+    used: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                name = alias.asname or alias.name.split(".")[0]
+                if alias.asname != alias.name:  # `import x as x` marks an explicit re-export
+                    imported.setdefault(name, node.lineno)
+        elif isinstance(node, ast.ImportFrom):
+            if node.module == "__future__":
+                continue
+            for alias in node.names:
+                if alias.name != "*" and alias.asname != alias.name:
+                    imported.setdefault(alias.asname or alias.name, node.lineno)
+        elif isinstance(node, ast.Name):
+            used.add(node.id)
+        elif isinstance(node, ast.Constant) and isinstance(node.value, str):
+            used.add(node.value)  # covers __all__ entries and string annotations
+    return [
+        Issue(path, lineno, "CS007", f"'{name}' imported but unused")
+        for name, lineno in imported.items()
+        if name not in used
+    ]
+
+
+ALL_CHECKS = [
+    check_long_lines,
+    check_trailing_whitespace,
+    check_functions,
+    check_unused_imports,
+]

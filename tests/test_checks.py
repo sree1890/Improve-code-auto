@@ -1,6 +1,11 @@
 from pathlib import Path
 
-from codescan.checks import check_functions, check_long_lines, check_trailing_whitespace
+from codescan.checks import (
+    check_functions,
+    check_long_lines,
+    check_trailing_whitespace,
+    check_unused_imports,
+)
 from codescan.scanner import scan
 
 
@@ -47,3 +52,23 @@ def test_scan_directory(tmp_path: Path):
     found = scan(tmp_path)
     assert {i.code for i in found} == {"CS002", "CS004"}
     assert all("__pycache__" not in i.path for i in found)
+
+
+def test_unused_import_detected():
+    src = "import os\nfrom sys import path, argv\nprint(argv)\n"
+    issues = check_unused_imports("f.py", src)
+    assert codes(issues) == ["CS007", "CS007"]
+    assert "'os'" in issues[0].message and "'path'" in issues[1].message
+
+
+def test_used_imports_ok():
+    src = "import os.path\nimport json as j\nfrom a import B\nx: 'B' = j.dumps(os.sep)\n"
+    assert check_unused_imports("f.py", src) == []
+
+
+def test_unused_import_exemptions():
+    assert check_unused_imports("pkg/__init__.py", "import os\n") == []
+    assert check_unused_imports("f.py", "from __future__ import annotations\n") == []
+    assert check_unused_imports("f.py", "import os as os\nfrom a import *\n") == []
+    assert check_unused_imports("f.py", "import os\n__all__ = ['os']\n") == []
+    assert check_unused_imports("f.py", "def (:\n") == []
