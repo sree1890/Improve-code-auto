@@ -19,6 +19,7 @@ class Issue:
 
 
 def check_long_lines(path: str, source: str) -> list[Issue]:
+    """Flag lines longer than MAX_LINE_LENGTH (CS001)."""
     issues = []
     for lineno, line in enumerate(source.splitlines(), start=1):
         if len(line) > MAX_LINE_LENGTH:
@@ -29,6 +30,7 @@ def check_long_lines(path: str, source: str) -> list[Issue]:
 
 
 def check_trailing_whitespace(path: str, source: str) -> list[Issue]:
+    """Flag lines ending in whitespace (CS002)."""
     issues = []
     for lineno, line in enumerate(source.splitlines(), start=1):
         if line != line.rstrip():
