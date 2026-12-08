@@ -12,13 +12,17 @@ NOQA = re.compile(r"#\s*noqa\b(?::\s*(?P<codes>[A-Z]+\d+(?:[,\s]+[A-Z]+\d+)*))?"
 
 
 def iter_python_files(root: Path):
-    """Yield .py files under root, skipping common non-source directories."""
+    """Yield .py files under root, skipping common non-source directories.
+
+    Only directories *below* root are matched against SKIP_DIRS, so a project that
+    itself lives inside a folder named e.g. ``build`` or ``dist`` is still scanned.
+    """
     if root.is_file():
         if root.suffix == ".py":
             yield root
         return
     for path in sorted(root.rglob("*.py")):
-        if not SKIP_DIRS.intersection(path.parts):
+        if not SKIP_DIRS.intersection(path.relative_to(root).parts):
             yield path
 
 

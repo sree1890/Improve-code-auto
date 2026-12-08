@@ -57,6 +57,17 @@ def test_scan_directory(tmp_path: Path):
     assert all("__pycache__" not in i.path for i in found)
 
 
+def test_scan_root_inside_skipped_dir_name(tmp_path: Path):
+    # The project itself sits in a folder named "build"; only subfolders should be skipped.
+    project = tmp_path / "build" / "proj"
+    (project / "dist").mkdir(parents=True)
+    (project / "a.py").write_text("def f():\n    return 1  \n")
+    (project / "dist" / "b.py").write_text("def g():\n    pass\n")
+    found = scan(project)
+    assert {i.code for i in found} == {"CS002", "CS004"}
+    assert all(Path(i.path).name == "a.py" for i in found)
+
+
 def test_codescan_is_clean_on_itself():
     package = Path(__file__).resolve().parent.parent / "codescan"
     assert scan(package) == []
