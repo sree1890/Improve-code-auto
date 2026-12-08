@@ -129,3 +129,18 @@ def test_parse_value_error_handled(monkeypatch):
     assert codes(check_functions("f.py", "x = 1\n")) == ["CS000"]
     assert check_mutable_defaults("f.py", "x = 1\n") == []
     assert check_unused_imports("f.py", "x = 1\n") == []
+
+
+def test_import_used_in_quoted_annotation():
+    src = "from a import Foo, Bar\ndef f(x: 'list[Foo]') -> 'Bar | None':\n    return x\n"
+    assert check_unused_imports("f.py", src) == []
+
+
+def test_noqa_comments(tmp_path: Path):
+    (tmp_path / "m.py").write_text(
+        "import os  # noqa\n"
+        "import re  # noqa: CS007\n"
+        "import io  # noqa: E501\n"
+        "import abc; x = '# noqa'\n"
+    )
+    assert [(i.line, i.code) for i in scan(tmp_path)] == [(3, "CS007"), (4, "CS007")]

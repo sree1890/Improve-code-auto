@@ -1,10 +1,14 @@
 """Walk a directory and run all checks over Python files."""
 
+import io
+import re
+import tokenize
 from pathlib import Path
 
 from .checks import ALL_CHECKS, Issue
 
 SKIP_DIRS = {".git", "__pycache__", ".venv", "venv", "node_modules", "build", "dist"}
+NOQA = re.compile(r"#\s*noqa\b(?::\s*(?P<codes>[A-Z]+\d+(?:[,\s]+[A-Z]+\d+)*))?", re.IGNORECASE)
 
 
 def iter_python_files(root: Path):
@@ -18,6 +22,20 @@ def iter_python_files(root: Path):
             yield path
 
 
+def noqa_lines(source: str) -> dict[int, set[str]]:
+    """Map line numbers with a noqa comment to its codes (an empty set means all)."""
+    found: dict[int, set[str]] = {}
+    try:
+        for token in tokenize.generate_tokens(io.StringIO(source).readline):
+            match = NOQA.search(token.string) if token.type == tokenize.COMMENT else None
+            if match:
+                codes = re.findall(r"[A-Z]+\d+", (match["codes"] or "").upper())
+                found[token.start[0]] = set(codes)
+    except (tokenize.TokenError, SyntaxError):
+        pass  # keep the comments read before the broken part
+    return found
+
+
 def scan_file(path: Path) -> list[Issue]:
     """Run every check on a single file."""
     try:
@@ -27,6 +45,11 @@ def scan_file(path: Path) -> list[Issue]:
     issues: list[Issue] = []
     for check in ALL_CHECKS:
         issues.extend(check(str(path), source))
+    noqa = noqa_lines(source)
+    issues = [
+        i for i in issues
+        if i.line not in noqa or (noqa[i.line] and i.code not in noqa[i.line])
+    ]
     return sorted(issues, key=lambda i: (i.path, i.line, i.code))
 
 
