@@ -44,8 +44,10 @@ def scan_file(path: Path) -> list[Issue]:
     """Run every check on a single file, parsing it only once."""
     name = str(path)
     try:
-        source = path.read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError) as exc:
+        # Decode the way Python does: honour a UTF-8 BOM or a coding declaration.
+        with tokenize.open(path) as handle:
+            source = handle.read()
+    except (OSError, UnicodeError, SyntaxError, LookupError) as exc:
         return [Issue(name, 1, "CS000", f"could not read file: {exc}")]
     tree, issues = parse_source(name, source)  # issues holds CS000 if it does not parse
     for check in TEXT_CHECKS:
