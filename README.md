@@ -17,7 +17,7 @@ Exit code is 1 when issues are found, 0 when clean.
 
 | Code  | Meaning                         |
 |-------|---------------------------------|
-| CS000 | Syntax or file read error       |
+| CS000 | Syntax or file read error, or code nested too deeply to parse |
 | CS001 | Line longer than 100 characters |
 | CS002 | Trailing whitespace             |
 | CS003 | Function longer than 50 lines   |

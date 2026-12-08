@@ -2,12 +2,15 @@ import ast
 import types
 from pathlib import Path
 
+import pytest
+
 from codescan.checks import (
     check_functions,
     check_long_lines,
     check_mutable_defaults,
     check_trailing_whitespace,
     check_unused_imports,
+    parse_source,
 )
 from codescan.scanner import scan, scan_file
 
@@ -199,3 +202,25 @@ def test_ast_checks_accept_pre_parsed_tree():
     assert codes(check_functions("f.py", src, tree)) == ["CS004"]
     assert codes(check_mutable_defaults("f.py", src, tree)) == ["CS006"]
     assert codes(check_unused_imports("f.py", src, tree)) == ["CS007"]
+
+
+@pytest.mark.parametrize("error", [RecursionError, MemoryError])
+def test_too_deeply_nested_code_is_reported_not_crashing(monkeypatch, error):
+    # Simulated: the depth that overflows the parser differs between Python versions.
+    def overflow(*args, **kwargs):
+        raise error
+
+    monkeypatch.setattr(ast, "parse", overflow)
+    tree, issues = parse_source("f.py", "X = 1\n")
+    assert tree is None
+    assert codes(issues) == ["CS000"]
+
+
+def test_too_deeply_nested_quoted_annotation_does_not_crash(monkeypatch):
+    tree = ast.parse('import os\nX: "int" = 1\n')
+
+    def overflow(*args, **kwargs):
+        raise RecursionError
+
+    monkeypatch.setattr(ast, "parse", overflow)
+    assert codes(check_unused_imports("f.py", "", tree)) == ["CS007"]
