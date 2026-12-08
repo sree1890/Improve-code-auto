@@ -56,6 +56,8 @@ def parse_source(path: str, source: str) -> tuple[Optional[ast.Module], list[Iss
         return None, [Issue(path, exc.lineno or 1, "CS000", f"syntax error: {exc.msg}")]
     except ValueError as exc:  # older Pythons (3.9, 3.10) raise this for null bytes
         return None, [Issue(path, 1, "CS000", f"syntax error: {exc}")]
+    except (RecursionError, MemoryError):  # code nested too deeply for the parser
+        return None, [Issue(path, 1, "CS000", "could not parse: code is nested too deeply")]
 
 
 def check_functions(
@@ -135,7 +137,7 @@ def _names_in_quoted_annotations(tree: ast.AST) -> set[str]:
                 if isinstance(part, ast.Constant) and isinstance(part.value, str):
                     try:
                         parsed = ast.parse(part.value, mode="eval")
-                    except (SyntaxError, ValueError):  # ValueError: null bytes on 3.9/3.10
+                    except (SyntaxError, ValueError, RecursionError, MemoryError):
                         continue
                     names.update(n.id for n in ast.walk(parsed) if isinstance(n, ast.Name))
     return names
