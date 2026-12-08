@@ -1,6 +1,11 @@
 from pathlib import Path
 
-from codescan.checks import check_functions, check_long_lines, check_trailing_whitespace
+from codescan.checks import (
+    check_functions,
+    check_long_lines,
+    check_mutable_defaults,
+    check_trailing_whitespace,
+)
 from codescan.scanner import scan
 
 
@@ -52,3 +57,22 @@ def test_scan_directory(tmp_path: Path):
 def test_codescan_is_clean_on_itself():
     package = Path(__file__).resolve().parent.parent / "codescan"
     assert scan(package) == []
+
+
+def test_mutable_defaults_flagged():
+    src = "def f(a=[], b={}, *, c=set(), d=dict()):\n    return a\n"
+    assert codes(check_mutable_defaults("f.py", src)) == ["CS006"] * 4
+
+
+def test_mutable_default_in_lambda_and_async():
+    src = "g = lambda x=[]: x\nasync def h(y=[i for i in range(3)]):\n    return y\n"
+    assert codes(check_mutable_defaults("f.py", src)) == ["CS006", "CS006"]
+
+
+def test_immutable_defaults_ok():
+    src = "def f(a=None, b=(), c=1, d='x', e=frozenset()):\n    return a\n"
+    assert check_mutable_defaults("f.py", src) == []
+
+
+def test_mutable_defaults_ignores_syntax_error():
+    assert check_mutable_defaults("f.py", "def (:\n") == []

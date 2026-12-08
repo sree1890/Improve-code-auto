@@ -63,4 +63,40 @@ def check_functions(path: str, source: str) -> list[Issue]:
     return issues
 
 
-ALL_CHECKS = [check_long_lines, check_trailing_whitespace, check_functions]
+MUTABLE_DEFAULT_NODES = (ast.List, ast.Dict, ast.Set, ast.ListComp, ast.DictComp, ast.SetComp)
+MUTABLE_DEFAULT_CALLS = {"list", "dict", "set", "defaultdict", "deque"}
+
+
+def _is_mutable_default(node: ast.expr) -> bool:
+    """Return True if a default-value expression builds a mutable object."""
+    if isinstance(node, MUTABLE_DEFAULT_NODES):
+        return True
+    return (
+        isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id in MUTABLE_DEFAULT_CALLS
+    )
+
+
+def check_mutable_defaults(path: str, source: str) -> list[Issue]:
+    """Flag functions whose default arguments are mutable (shared between calls)."""
+    try:
+        tree = ast.parse(source)
+    except SyntaxError:
+        return []  # already reported as CS000 by check_functions
+
+    issues = []
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+            defaults = node.args.defaults + [d for d in node.args.kw_defaults if d is not None]
+            for default in defaults:
+                if _is_mutable_default(default):
+                    name = getattr(node, "name", "<lambda>")
+                    issues.append(
+                        Issue(path, default.lineno, "CS006",
+                              f"mutable default argument in '{name}'")
+                    )
+    return issues
+
+
+ALL_CHECKS = [check_long_lines, check_trailing_whitespace, check_functions, check_mutable_defaults]
