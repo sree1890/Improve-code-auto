@@ -2,6 +2,7 @@
 
 import argparse
 import json
+from dataclasses import asdict
 import sys
 from pathlib import Path
 
@@ -24,7 +25,7 @@ def main(argv=None) -> int:
 
     issues = scan(root)
     if args.json:
-        print(json.dumps([i.__dict__ for i in issues], indent=2))
+        print(json.dumps([asdict(i) for i in issues], indent=2))
     else:
         for issue in issues:
             print(issue)

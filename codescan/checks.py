@@ -1,4 +1,8 @@
-"""Individual checks. Each check takes source text and returns a list of Issue."""
+"""Individual checks. Each check returns a list of Issue.
+
+Text checks take (path, source). AST checks take (path, source, tree): the scanner
+parses each file once with parse_source() and passes the same tree to all of them.
+"""
 
 import ast
 from dataclasses import dataclass
@@ -10,6 +14,8 @@ MAX_FUNCTION_LINES = 50
 
 @dataclass(frozen=True)
 class Issue:
+    """One problem found in a file: where it is, its CSxxx code and a message."""
+
     path: str
     line: int
     code: str
@@ -52,8 +58,10 @@ def parse_source(path: str, source: str) -> tuple[Optional[ast.Module], list[Iss
         return None, [Issue(path, 1, "CS000", f"syntax error: {exc}")]
 
 
-def check_functions(path: str, source: str, tree: Optional[ast.Module] = None) -> list[Issue]:
-    """Flag long functions, missing docstrings and bare excepts (parses source if no tree)."""
+def check_functions(
+    path: str, source: str, tree: Optional[ast.Module] = None
+) -> list[Issue]:
+    """Flag long functions (CS003), missing docstrings (CS004) and bare excepts (CS005)."""
     if tree is None:
         tree, errors = parse_source(path, source)
         if tree is None:
