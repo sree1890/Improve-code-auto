@@ -13,6 +13,9 @@ python -m codescan path/to/project --json
 
 Exit code is 1 when issues are found, 0 when clean.
 
+Files are decoded as Python would: UTF-8 (with or without a BOM), or the encoding named
+in a `# coding:` declaration.
+
 ## Checks
 
 | Code  | Meaning                         |
