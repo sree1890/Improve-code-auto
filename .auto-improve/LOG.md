@@ -6,3 +6,4 @@ One entry per cycle: timestamp, change, PR link.
 - 2026-11-30 20:53 UTC: fixed the 2 self-scan CS004 issues (added docstrings) and added a test that keeps codescan self-clean. PR: https://github.com/sree1890/Improve-code-auto/pull/1
 - 2026-11-30 22:52 UTC: added CS006 mutable-default-argument check with tests + README (branch auto-improve/2026-11-30-2252-mutable-default-args; PR link below in PR).
 - 2026-12-01: added CS007 unused-import check (+tests, README). PR: (see branch auto-improve/2026-12-01-unused-imports)
+- 2026-12-08: fixed crash on Python 3.9/3.10 when a file contains a null byte (ast.parse raises ValueError there); now reported as CS000 (+tests). Branch: auto-improve/2026-12-08-null-byte-crash
