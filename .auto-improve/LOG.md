@@ -10,3 +10,4 @@ One entry per cycle: timestamp, change, PR link.
 - 2026-12-08: added `# noqa` suppression and fixed CS007 false positive on quoted type hints (ideas from flake8/pyflakes behaviour).
 - 2026-12-08: parse each file once instead of three times (shared tree for CS003-CS007); ~30% faster on a 589-file stdlib scan (on top of #4), identical output (+tests). Stacked on the null-byte branch. Branch: auto-improve/2026-12-08-parse-once
 - 2026-12-08: fixed scanner skipping every file when the scan root's own path contains a folder named build/dist/venv/... (SKIP_DIRS now matched only below the root; +test). Branch: auto-improve/2026-12-08-skip-dirs-relative
+- 2026-12-08: added CLI tests (tests/test_cli.py: exit codes 0/1/2, text and --json output, --version, default path, single file, python -m). Tests only. Branch: auto-improve/2026-12-08-cli-tests
