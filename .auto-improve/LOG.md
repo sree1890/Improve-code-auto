@@ -12,3 +12,4 @@ One entry per cycle: timestamp, change, PR link.
 - 2026-12-08: fixed scanner skipping every file when the scan root's own path contains a folder named build/dist/venv/... (SKIP_DIRS now matched only below the root; +test). PR: https://github.com/sree1890/Improve-code-auto/pull/5
 - 2026-12-08: added CLI tests (tests/test_cli.py: exit codes 0/1/2, text and --json output, --version, default path, single file, python -m). Tests only. PR: https://github.com/sree1890/Improve-code-auto/pull/7
 - 2026-12-08: readability pass (docstrings, accurate checks.py module docs, asdict in CLI, README wording, PR links in this log). No behaviour change. PR: https://github.com/sree1890/Improve-code-auto/pull/9
+- 2026-12-08 16:52 UTC: fixed CS001/CS002 reporting wrong line numbers (and missing # noqa) after form feeds or U+2028 (+tests). PR: https://github.com/sree1890/Improve-code-auto/pull/11

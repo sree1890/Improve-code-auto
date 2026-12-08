@@ -5,6 +5,7 @@ parses each file once with parse_source() and passes the same tree to all of the
 """
 
 import ast
+import re
 from dataclasses import dataclass
 from typing import Optional
 
@@ -25,10 +26,22 @@ class Issue:
         return f"{self.path}:{self.line}: {self.code} {self.message}"
 
 
+def _physical_lines(source: str) -> list[str]:
+    """Split source into lines the way Python numbers them.
+
+    str.splitlines() also breaks on form feeds, U+2028 and similar, which would shift
+    reported line numbers away from the ones used by the AST checks and `# noqa`.
+    """
+    lines = re.split(r"\r\n|\r|\n", source)
+    if lines[-1] == "":
+        lines.pop()  # a final newline does not start another line
+    return lines
+
+
 def check_long_lines(path: str, source: str) -> list[Issue]:
     """Flag lines longer than MAX_LINE_LENGTH (CS001)."""
     issues = []
-    for lineno, line in enumerate(source.splitlines(), start=1):
+    for lineno, line in enumerate(_physical_lines(source), start=1):
         if len(line) > MAX_LINE_LENGTH:
             issues.append(
                 Issue(path, lineno, "CS001", f"line too long ({len(line)} > {MAX_LINE_LENGTH})")
@@ -39,7 +52,8 @@ def check_long_lines(path: str, source: str) -> list[Issue]:
 def check_trailing_whitespace(path: str, source: str) -> list[Issue]:
     """Flag lines ending in whitespace (CS002)."""
     issues = []
-    for lineno, line in enumerate(source.splitlines(), start=1):
+    for lineno, line in enumerate(_physical_lines(source), start=1):
+        line = line.rstrip("\f")  # a form feed (page break) is not trailing whitespace
         if line != line.rstrip():
             issues.append(Issue(path, lineno, "CS002", "trailing whitespace"))
     return issues
