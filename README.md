@@ -38,5 +38,6 @@ pytest
 
 ## Auto-improve loop
 
-Reviewed PRs on branches named `auto-improve/*`. Create a file `.auto-improve/STOP`
-on the default branch to stop the loop.
+Each run opens a pull request from a branch named `auto-improve/*`; nothing is merged
+until a person reviews it. To stop the loop, create a file `.auto-improve/STOP` on the
+default branch.
