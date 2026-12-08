@@ -144,3 +144,21 @@ def test_noqa_comments(tmp_path: Path):
         "import abc; x = '# noqa'\n"
     )
     assert [(i.line, i.code) for i in scan(tmp_path)] == [(3, "CS007"), (4, "CS007")]
+
+
+def test_null_byte_in_quoted_annotation_is_not_a_crash(tmp_path: Path):
+    f = tmp_path / "a.py"
+    f.write_text('import os\ndef f(x: "a\\x00b"):\n    """Doc."""\n    return x\n')
+    assert codes(scan_file(f)) == ["CS007"]  # `os` unused; the odd annotation is skipped
+
+
+def test_quoted_annotation_value_error_handled(monkeypatch):
+    # Python 3.9/3.10 raise ValueError for null bytes; simulate it for annotation parsing only.
+    def fake_parse(source, mode="exec"):
+        if mode == "eval":
+            raise ValueError("source code string cannot contain null bytes")
+        return ast.parse(source, mode=mode)
+
+    patch_checks_parse(monkeypatch, fake_parse)
+    src = "from a import Foo\ndef f(x: 'list[Foo]'):\n    return x\n"
+    assert codes(check_unused_imports("f.py", src)) == ["CS007"]  # hint skipped, no crash

@@ -113,7 +113,7 @@ def _names_in_quoted_annotations(tree: ast.AST) -> set[str]:
                 if isinstance(part, ast.Constant) and isinstance(part.value, str):
                     try:
                         parsed = ast.parse(part.value, mode="eval")
-                    except SyntaxError:
+                    except (SyntaxError, ValueError):  # ValueError: null bytes on 3.9/3.10
                         continue
                     names.update(n.id for n in ast.walk(parsed) if isinstance(n, ast.Name))
     return names
