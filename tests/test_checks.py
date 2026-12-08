@@ -1,3 +1,5 @@
+import ast
+import types
 from pathlib import Path
 
 from codescan.checks import (
@@ -105,14 +107,25 @@ def test_null_byte_reported_not_crash(tmp_path: Path):
     assert codes(scan_file(f)) == ["CS000"]
 
 
-def test_parse_value_error_handled(monkeypatch):
-    # Python 3.9/3.10 raise ValueError (not SyntaxError) for null bytes; simulate it on any version.
+def patch_checks_parse(monkeypatch, fake_parse):
+    """Replace ast.parse as seen by codescan.checks only.
+
+    Patching the real ast module would also affect pytest, which uses ast to
+    report failures, so a failing test would crash pytest instead of failing.
+    """
     import codescan.checks as checks
 
+    fake_ast = types.SimpleNamespace(**vars(ast))
+    fake_ast.parse = fake_parse
+    monkeypatch.setattr(checks, "ast", fake_ast)
+
+
+def test_parse_value_error_handled(monkeypatch):
+    # Python 3.9/3.10 raise ValueError (not SyntaxError) for null bytes; simulate it on any version.
     def boom(source):
         raise ValueError("source code string cannot contain null bytes")
 
-    monkeypatch.setattr(checks.ast, "parse", boom)
+    patch_checks_parse(monkeypatch, boom)
     assert codes(check_functions("f.py", "x = 1\n")) == ["CS000"]
     assert check_mutable_defaults("f.py", "x = 1\n") == []
     assert check_unused_imports("f.py", "x = 1\n") == []
