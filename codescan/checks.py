@@ -44,6 +44,8 @@ def check_functions(path: str, source: str) -> list[Issue]:
         tree = ast.parse(source)
     except SyntaxError as exc:
         return [Issue(path, exc.lineno or 1, "CS000", f"syntax error: {exc.msg}")]
+    except ValueError as exc:  # older Pythons (3.9, 3.10) raise this for null bytes
+        return [Issue(path, 1, "CS000", f"syntax error: {exc}")]
 
     issues = []
     for node in ast.walk(tree):
@@ -82,7 +84,7 @@ def check_mutable_defaults(path: str, source: str) -> list[Issue]:
     """Flag functions whose default arguments are mutable (shared between calls)."""
     try:
         tree = ast.parse(source)
-    except SyntaxError:
+    except (SyntaxError, ValueError):
         return []  # already reported as CS000 by check_functions
 
     issues = []
@@ -105,7 +107,7 @@ def check_unused_imports(path: str, source: str) -> list[Issue]:
         return []
     try:
         tree = ast.parse(source)
-    except SyntaxError:
+    except (SyntaxError, ValueError):
         return []  # syntax errors are reported by check_functions
 
     imported: dict[str, int] = {}
