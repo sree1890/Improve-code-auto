@@ -54,6 +54,11 @@ def test_scan_directory(tmp_path: Path):
     assert all("__pycache__" not in i.path for i in found)
 
 
+def test_codescan_is_clean_on_itself():
+    package = Path(__file__).resolve().parent.parent / "codescan"
+    assert scan(package) == []
+
+
 def test_mutable_defaults_flagged():
     src = "def f(a=[], b={}, *, c=set(), d=dict()):\n    return a\n"
     assert codes(check_mutable_defaults("f.py", src)) == ["CS006"] * 4
