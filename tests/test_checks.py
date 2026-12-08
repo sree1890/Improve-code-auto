@@ -199,3 +199,16 @@ def test_ast_checks_accept_pre_parsed_tree():
     assert codes(check_functions("f.py", src, tree)) == ["CS004"]
     assert codes(check_mutable_defaults("f.py", src, tree)) == ["CS006"]
     assert codes(check_unused_imports("f.py", src, tree)) == ["CS007"]
+
+
+def test_line_numbers_ignore_form_feeds_and_unicode_separators(tmp_path):
+    source = 'A = "\u2028"\n\f\nB = 1 \n'
+    target = tmp_path / "sample.py"
+    target.write_text(source, encoding="utf-8")
+    assert [(i.line, i.code) for i in scan_file(target)] == [(3, "CS002")]
+
+
+def test_noqa_applies_after_a_form_feed(tmp_path):
+    target = tmp_path / "sample.py"
+    target.write_text("\f\nA = 1 \f \nB = 2   # noqa\n\f\nC = 3 \f\n", encoding="utf-8")
+    assert [(i.line, i.code) for i in scan_file(target)] == [(2, "CS002"), (5, "CS002")]
