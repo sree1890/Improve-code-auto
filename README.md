@@ -24,6 +24,7 @@ Exit code is 1 when issues are found, 0 when clean.
 | CS004 | Public function without docstring |
 | CS005 | Bare `except:`                  |
 | CS006 | Mutable default argument (`[]`, `{}`, `set()`, ...) |
+| CS007 | Imported name never used (skipped in `__init__.py`) |
 
 ## Development
 
