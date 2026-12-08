@@ -101,6 +101,24 @@ def check_mutable_defaults(path: str, source: str) -> list[Issue]:
     return issues
 
 
+def _names_in_quoted_annotations(tree: ast.AST) -> set[str]:
+    """Return names used inside string annotations such as "list[Foo]"."""
+    names: set[str] = set()
+    for node in ast.walk(tree):
+        for field in ("annotation", "returns"):
+            annotation = getattr(node, field, None)
+            if annotation is None:
+                continue
+            for part in ast.walk(annotation):
+                if isinstance(part, ast.Constant) and isinstance(part.value, str):
+                    try:
+                        parsed = ast.parse(part.value, mode="eval")
+                    except (SyntaxError, ValueError):  # ValueError: null bytes on 3.9/3.10
+                        continue
+                    names.update(n.id for n in ast.walk(parsed) if isinstance(n, ast.Name))
+    return names
+
+
 def check_unused_imports(path: str, source: str) -> list[Issue]:
     """Flag imported names that are never used (skipped in __init__.py re-export modules)."""
     if path.replace("\\", "/").rsplit("/", 1)[-1] == "__init__.py":
@@ -111,7 +129,7 @@ def check_unused_imports(path: str, source: str) -> list[Issue]:
         return []  # syntax errors are reported by check_functions
 
     imported: dict[str, int] = {}
-    used: set[str] = set()
+    used = _names_in_quoted_annotations(tree)
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             for alias in node.names:

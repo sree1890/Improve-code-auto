@@ -7,3 +7,4 @@ One entry per cycle: timestamp, change, PR link.
 - 2026-11-30 22:52 UTC: added CS006 mutable-default-argument check with tests + README (branch auto-improve/2026-11-30-2252-mutable-default-args; PR link below in PR).
 - 2026-12-01: added CS007 unused-import check (+tests, README). PR: (see branch auto-improve/2026-12-01-unused-imports)
 - 2026-12-08: fixed crash on Python 3.9/3.10 when a file contains a null byte (ast.parse raises ValueError there); now reported as CS000 (+tests). Branch: auto-improve/2026-12-08-null-byte-crash
+- 2026-12-08: added `# noqa` suppression and fixed CS007 false positive on quoted type hints (ideas from flake8/pyflakes behaviour).

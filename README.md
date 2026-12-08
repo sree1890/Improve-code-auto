@@ -26,6 +26,9 @@ Exit code is 1 when issues are found, 0 when clean.
 | CS006 | Mutable default argument (`[]`, `{}`, `set()`, ...) |
 | CS007 | Imported name never used (skipped in `__init__.py`) |
 
+To silence a warning, end the reported line with `# noqa` (all codes) or
+`# noqa: CS001, CS007` (only those codes).
+
 ## Development
 
 ```bash
