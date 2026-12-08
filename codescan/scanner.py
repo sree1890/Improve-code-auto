@@ -5,7 +5,7 @@ import re
 import tokenize
 from pathlib import Path
 
-from .checks import ALL_CHECKS, Issue
+from .checks import AST_CHECKS, TEXT_CHECKS, Issue, parse_source
 
 SKIP_DIRS = {".git", "__pycache__", ".venv", "venv", "node_modules", "build", "dist"}
 NOQA = re.compile(r"#\s*noqa\b(?::\s*(?P<codes>[A-Z]+\d+(?:[,\s]+[A-Z]+\d+)*))?", re.IGNORECASE)
@@ -37,14 +37,18 @@ def noqa_lines(source: str) -> dict[int, set[str]]:
 
 
 def scan_file(path: Path) -> list[Issue]:
-    """Run every check on a single file."""
+    """Run every check on a single file, parsing it only once."""
+    name = str(path)
     try:
         source = path.read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError) as exc:
-        return [Issue(str(path), 1, "CS000", f"could not read file: {exc}")]
-    issues: list[Issue] = []
-    for check in ALL_CHECKS:
-        issues.extend(check(str(path), source))
+        return [Issue(name, 1, "CS000", f"could not read file: {exc}")]
+    tree, issues = parse_source(name, source)  # issues holds CS000 if it does not parse
+    for check in TEXT_CHECKS:
+        issues.extend(check(name, source))
+    if tree is not None:
+        for ast_check in AST_CHECKS:
+            issues.extend(ast_check(name, source, tree))
     noqa = noqa_lines(source)
     issues = [
         i for i in issues

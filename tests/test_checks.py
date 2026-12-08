@@ -162,3 +162,29 @@ def test_quoted_annotation_value_error_handled(monkeypatch):
     patch_checks_parse(monkeypatch, fake_parse)
     src = "from a import Foo\ndef f(x: 'list[Foo]'):\n    return x\n"
     assert codes(check_unused_imports("f.py", src)) == ["CS007"]  # hint skipped, no crash
+
+
+def test_scan_parses_each_file_once(tmp_path: Path, monkeypatch):
+    (tmp_path / "a.py").write_text("import os\ndef f(x=[]):\n    pass\n")
+    (tmp_path / "b.py").write_text("def g():\n    return 1\n")
+    calls = []
+    patch_checks_parse(
+        monkeypatch, lambda src, **kw: calls.append(src) or ast.parse(src, **kw)
+    )
+    found = scan(tmp_path)
+    assert len(calls) == 2  # one parse per file, shared by all AST checks
+    assert {i.code for i in found} == {"CS004", "CS006", "CS007"}
+
+
+def test_scan_syntax_error_reported_once(tmp_path: Path):
+    f = tmp_path / "broken.py"
+    f.write_text("def (:\n")
+    assert codes(scan_file(f)) == ["CS000"]
+
+
+def test_ast_checks_accept_pre_parsed_tree():
+    src = "import os\ndef f(x=[]):\n    pass\n"
+    tree = ast.parse(src)
+    assert codes(check_functions("f.py", src, tree)) == ["CS004"]
+    assert codes(check_mutable_defaults("f.py", src, tree)) == ["CS006"]
+    assert codes(check_unused_imports("f.py", src, tree)) == ["CS007"]
