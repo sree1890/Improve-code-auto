@@ -8,3 +8,4 @@ One entry per cycle: timestamp, change, PR link.
 - 2026-12-01: added CS007 unused-import check (+tests, README). PR: (see branch auto-improve/2026-12-01-unused-imports)
 - 2026-12-08: fixed crash on Python 3.9/3.10 when a file contains a null byte (ast.parse raises ValueError there); now reported as CS000 (+tests). Branch: auto-improve/2026-12-08-null-byte-crash
 - 2026-12-08: added `# noqa` suppression and fixed CS007 false positive on quoted type hints (ideas from flake8/pyflakes behaviour).
+- 2026-12-08: parse each file once instead of three times (shared tree for CS003-CS007); ~30% faster on a 589-file stdlib scan (on top of #4), identical output (+tests). Stacked on the null-byte branch. Branch: auto-improve/2026-12-08-parse-once

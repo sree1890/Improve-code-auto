@@ -2,6 +2,7 @@
 
 import ast
 from dataclasses import dataclass
+from typing import Optional
 
 MAX_LINE_LENGTH = 100
 MAX_FUNCTION_LINES = 50
@@ -38,14 +39,25 @@ def check_trailing_whitespace(path: str, source: str) -> list[Issue]:
     return issues
 
 
-def check_functions(path: str, source: str) -> list[Issue]:
-    """Flag long functions, missing docstrings and bare excepts."""
+def parse_source(path: str, source: str) -> tuple[Optional[ast.Module], list[Issue]]:
+    """Parse source once for all AST checks.
+
+    Return (tree, []) on success, or (None, [CS000 issue]) if the source does not parse.
+    """
     try:
-        tree = ast.parse(source)
+        return ast.parse(source), []
     except SyntaxError as exc:
-        return [Issue(path, exc.lineno or 1, "CS000", f"syntax error: {exc.msg}")]
+        return None, [Issue(path, exc.lineno or 1, "CS000", f"syntax error: {exc.msg}")]
     except ValueError as exc:  # older Pythons (3.9, 3.10) raise this for null bytes
-        return [Issue(path, 1, "CS000", f"syntax error: {exc}")]
+        return None, [Issue(path, 1, "CS000", f"syntax error: {exc}")]
+
+
+def check_functions(path: str, source: str, tree: Optional[ast.Module] = None) -> list[Issue]:
+    """Flag long functions, missing docstrings and bare excepts (parses source if no tree)."""
+    if tree is None:
+        tree, errors = parse_source(path, source)
+        if tree is None:
+            return errors
 
     issues = []
     for node in ast.walk(tree):
@@ -80,12 +92,14 @@ def _is_mutable_default(node: ast.expr) -> bool:
     )
 
 
-def check_mutable_defaults(path: str, source: str) -> list[Issue]:
+def check_mutable_defaults(
+    path: str, source: str, tree: Optional[ast.Module] = None
+) -> list[Issue]:
     """Flag functions whose default arguments are mutable (shared between calls)."""
-    try:
-        tree = ast.parse(source)
-    except (SyntaxError, ValueError):
-        return []  # already reported as CS000 by check_functions
+    if tree is None:
+        tree, _ = parse_source(path, source)
+        if tree is None:
+            return []  # reported as CS000 by check_functions / the scanner
 
     issues = []
     for node in ast.walk(tree):
@@ -119,14 +133,16 @@ def _names_in_quoted_annotations(tree: ast.AST) -> set[str]:
     return names
 
 
-def check_unused_imports(path: str, source: str) -> list[Issue]:
+def check_unused_imports(
+    path: str, source: str, tree: Optional[ast.Module] = None
+) -> list[Issue]:
     """Flag imported names that are never used (skipped in __init__.py re-export modules)."""
     if path.replace("\\", "/").rsplit("/", 1)[-1] == "__init__.py":
         return []
-    try:
-        tree = ast.parse(source)
-    except (SyntaxError, ValueError):
-        return []  # syntax errors are reported by check_functions
+    if tree is None:
+        tree, _ = parse_source(path, source)
+        if tree is None:
+            return []  # reported as CS000 by check_functions / the scanner
 
     imported: dict[str, int] = {}
     used = _names_in_quoted_annotations(tree)
@@ -153,10 +169,18 @@ def check_unused_imports(path: str, source: str) -> list[Issue]:
     ]
 
 
-ALL_CHECKS = [
+# Checks that only need the source text: check(path, source).
+TEXT_CHECKS = [
     check_long_lines,
     check_trailing_whitespace,
+]
+
+# Checks that need the syntax tree: check(path, source, tree). The scanner parses each
+# file once and passes the same tree to all of them.
+AST_CHECKS = [
     check_functions,
     check_mutable_defaults,
     check_unused_imports,
 ]
+
+ALL_CHECKS = TEXT_CHECKS + AST_CHECKS
